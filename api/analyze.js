@@ -62,11 +62,22 @@ export default async function handler(req, res) {
       }]
     })
 
-    const text = response.content[0].text
-    const result = JSON.parse(text)
+    const content = response.content?.[0]
+    if (!content || !content.text) {
+      return res.status(500).json({ error: 'Empty response from model' })
+    }
+
+    let result
+    try {
+      result = JSON.parse(content.text)
+    } catch {
+      console.error('JSON parse error. Raw text:', content.text.slice(0, 200))
+      return res.status(500).json({ error: 'Model returned invalid JSON' })
+    }
+
     res.status(200).json(result)
   } catch (err) {
-    console.error('API error:', err)
+    console.error('API error:', err.message)
     res.status(500).json({ error: err.message })
   }
 }

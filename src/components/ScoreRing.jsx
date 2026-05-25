@@ -6,6 +6,8 @@ const R = (SIZE - STROKE) / 2
 const CIRCUMFERENCE = 2 * Math.PI * R
 
 export default function ScoreRing({ score }) {
+  if (score == null || isNaN(score)) return null
+
   const offset = CIRCUMFERENCE * (1 - score / 10)
   const color = scoreColor(score)
 

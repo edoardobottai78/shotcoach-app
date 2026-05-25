@@ -7,6 +7,8 @@ export default function CopyButton({ text }) {
     navigator.clipboard.writeText(text).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
+    }).catch(() => {
+      // Clipboard API unavailable or permission denied — silently ignore
     })
   }
 
