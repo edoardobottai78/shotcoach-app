@@ -14,6 +14,10 @@ export default function Upload({ nav, onResult }) {
       setError('Seleziona un file immagine (JPG, PNG, WEBP)')
       return
     }
+    if (f.size > 4 * 1024 * 1024) {
+      setError('Immagine troppo grande. Massimo 4 MB.')
+      return
+    }
     setError(null)
     setFile(f)
     const reader = new FileReader()
@@ -120,7 +124,7 @@ export default function Upload({ nav, onResult }) {
       {preview && !loading && (
         <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
           <button
-            onClick={() => { setFile(null); setPreview(null); setError(null) }}
+            onClick={() => { setFile(null); setPreview(null); setError(null); document.getElementById('sc-file-input').value = '' }}
             style={secondaryBtn}
           >
             Cambia foto

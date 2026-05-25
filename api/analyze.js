@@ -41,6 +41,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Missing image or media_type' })
   }
 
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+  if (!ALLOWED_TYPES.includes(media_type)) {
+    return res.status(400).json({ error: 'Tipo immagine non supportato' })
+  }
+
   try {
     const response = await client.messages.create({
       model: 'claude-sonnet-4-6',
@@ -69,7 +74,8 @@ export default async function handler(req, res) {
 
     let result
     try {
-      result = JSON.parse(content.text)
+      const cleaned = content.text.replace(/^```json\s*|\s*```$/g, '').trim()
+      result = JSON.parse(cleaned)
     } catch {
       console.error('JSON parse error. Raw text:', content.text.slice(0, 200))
       return res.status(500).json({ error: 'Model returned invalid JSON' })
@@ -78,6 +84,6 @@ export default async function handler(req, res) {
     res.status(200).json(result)
   } catch (err) {
     console.error('API error:', err.message)
-    res.status(500).json({ error: err.message })
+    res.status(500).json({ error: 'Errore durante l\'analisi. Riprova.' })
   }
 }
