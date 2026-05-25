@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import ScoreRing from '../components/ScoreRing'
 import CopyButton from '../components/CopyButton'
 import { scoreColor } from '../lib/score'
@@ -13,7 +14,13 @@ const CATEGORY_LABELS = {
 }
 
 export default function Results({ result, nav }) {
-  if (!result) { nav.go('home'); return null }
+  useEffect(() => {
+    if (!result) {
+      nav.go('home')
+    }
+  }, [result, nav])
+
+  if (!result) return null
 
   const {
     soggetto, categoria, voti, voto_globale,
@@ -41,7 +48,7 @@ export default function Results({ result, nav }) {
 
   return (
     <div style={{ maxWidth: 560, margin: '0 auto', padding: '24px 16px 80px' }}>
-      <button onClick={() => nav.go('upload')} style={backBtn}>← Nuova analisi</button>
+      <button onClick={() => nav.go('home')} style={backBtn}>← Indietro</button>
 
       <div style={{ margin: '16px 0 24px' }}>
         <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}>
