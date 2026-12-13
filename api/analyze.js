@@ -1,5 +1,13 @@
 import Anthropic from '@anthropic-ai/sdk'
 
+export const config = {
+  api: {
+    bodyParser: {
+      sizeLimit: '4.5mb',
+    },
+  },
+}
+
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
 const SYSTEM_PROMPT = `Sei un coach fotografico esperto. Analizza la foto e rispondi SOLO con un oggetto JSON valido, senza testo aggiuntivo, senza backtick, senza markdown.
@@ -29,14 +37,45 @@ Struttura JSON richiesta:
     "photoshop": "string — istruzioni specifiche Photoshop"
   },
   "stile_riferimento": "string — fotografo citato con contesto"
-}`
+}
+
+The user's equipment:
+- Drone: DJI Avata 1 (FPV), DJI Mini 3, DJI Phantom 4
+- Camera: Canon EOS 760D
+- Lenses: Canon EF-S 18-200mm f/3.5-5.6 IS, Canon EF 35mm f/2 IS USM, Canon EF 300mm f/4 L IS, Sigma 17-70mm f/2.8-4 DC, Sigma 10-20mm f/4-5.6 DC HSM
+- Filters: Hoya 58mm kit (UV, PLC, ND), Hoya 77mm kit (UV, PLC, ND)`
+
+const SCOUTING_PROMPT = `Sei un coach fotografico. L'utente ti manda una foto iPhone di una location che vuole fotografare con la sua macchina digitale (mirrorless/reflex). Analizza la scena e rispondi SOLO con un oggetto JSON valido, senza testo aggiuntivo, senza backtick, senza markdown.
+
+{
+  "soggetto": "string — descrizione breve della scena",
+  "categoria": "paesaggio | ritratto | architettura | macro | street | dettaglio-close-up | altro",
+  "potenziale_scena": 1-10,
+  "lettura_luce": "string — analisi della luce attuale nella foto iPhone",
+  "momento_ideale": "string — quando tornare per la luce migliore",
+  "composizione_consigliata": ["string", "string", "string"],
+  "impostazioni_consigliate": {
+    "apertura": "string",
+    "velocita": "string",
+    "iso": "string",
+    "focale": "string"
+  },
+  "attrezzatura_utile": ["string", "string"],
+  "insidie_da_evitare": ["string", "string", "string"]
+}
+
+The user's equipment:
+- Drone: DJI Avata 1 (FPV), DJI Mini 3, DJI Phantom 4
+- Camera: Canon EOS 760D
+- Lenses: Canon EF-S 18-200mm f/3.5-5.6 IS, Canon EF 35mm f/2 IS USM, Canon EF 300mm f/4 L IS, Sigma 17-70mm f/2.8-4 DC, Sigma 10-20mm f/4-5.6 DC HSM
+- Filters: Hoya 58mm kit (UV, PLC, ND), Hoya 77mm kit (UV, PLC, ND)`
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const { image, media_type } = req.body
+  const { image, media_type, mode } = req.body
   if (!image || !media_type) {
     return res.status(400).json({ error: 'Missing image or media_type' })
   }
@@ -46,12 +85,14 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Tipo immagine non supportato' })
   }
 
+  const isScouting = mode === 'scouting'
+
   try {
     const response = await client.messages.create({
       model: 'claude-sonnet-4-6',
       max_tokens: 2048,
       temperature: 0,
-      system: SYSTEM_PROMPT,
+      system: isScouting ? SCOUTING_PROMPT : SYSTEM_PROMPT,
       messages: [{
         role: 'user',
         content: [
@@ -61,7 +102,9 @@ export default async function handler(req, res) {
           },
           {
             type: 'text',
-            text: 'Analizza questa foto e rispondi con il JSON richiesto.'
+            text: isScouting
+              ? 'Analizza questa location e rispondi con il JSON richiesto.'
+              : 'Analizza questa foto e rispondi con il JSON richiesto.',
           }
         ]
       }]

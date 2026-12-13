@@ -13,6 +13,98 @@ const CATEGORY_LABELS = {
   'altro': 'Altro',
 }
 
+// ─── Scouting variant ────────────────────────────────────────────────────────
+
+function ScoutingResults({ result, nav }) {
+  const { soggetto, categoria, potenziale_scena, lettura_luce, momento_ideale,
+    composizione_consigliata, impostazioni_consigliate, attrezzatura_utile, insidie_da_evitare } = result
+
+  return (
+    <div style={{ maxWidth: 560, margin: '0 auto', padding: '24px 16px 80px' }}>
+      <button onClick={() => nav.go('home')} style={backBtn}>← Indietro</button>
+
+      <div style={{ margin: '16px 0 24px' }}>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 600, lineHeight: 1.3 }}>
+          {soggetto}
+        </h2>
+        <span style={categoryBadge}>{CATEGORY_LABELS[categoria] || categoria}</span>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', margin: '28px 0 8px' }}>
+        <ScoreRing score={potenziale_scena} />
+      </div>
+      <p style={{ textAlign: 'center', fontSize: 11, color: 'var(--muted)', letterSpacing: 2, textTransform: 'uppercase', marginBottom: 32 }}>
+        Potenziale scena
+      </p>
+
+      <section style={{ background: 'var(--surface)', borderRadius: 14, padding: '16px 18px', marginBottom: 14, borderLeft: '4px solid var(--primary)' }}>
+        <h3 style={sectionTitle}>Lettura luce attuale</h3>
+        <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text)' }}>{lettura_luce}</p>
+      </section>
+
+      <section style={{ background: 'var(--surface)', borderRadius: 14, padding: '16px 18px', marginBottom: 20, borderLeft: '4px solid #B8860B' }}>
+        <h3 style={sectionTitle}>Momento ideale</h3>
+        <p style={{ fontSize: 14, lineHeight: 1.7, color: 'var(--text)' }}>{momento_ideale}</p>
+      </section>
+
+      <section style={{ marginBottom: 20 }}>
+        <h3 style={sectionTitle}>Composizione consigliata</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {composizione_consigliata.map((tip, i) => (
+            <div key={i} style={tipCard}>{tip}</div>
+          ))}
+        </div>
+      </section>
+
+      <section style={{ marginBottom: 20 }}>
+        <h3 style={sectionTitle}>Impostazioni consigliate</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          {[
+            ['Apertura', impostazioni_consigliate.apertura],
+            ['Velocità', impostazioni_consigliate.velocita],
+            ['ISO', impostazioni_consigliate.iso],
+            ['Focale', impostazioni_consigliate.focale],
+          ].map(([label, value]) => (
+            <div key={label} style={techPill}>
+              <span style={{ fontSize: 10, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 3 }}>
+                {label}
+              </span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 13 }}>{value}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section style={{ marginBottom: 20 }}>
+        <h3 style={sectionTitle}>Attrezzatura utile</h3>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {attrezzatura_utile.map((item, i) => (
+            <span key={i} style={strengthPill}>{item}</span>
+          ))}
+        </div>
+      </section>
+
+      <section style={{ marginBottom: 32 }}>
+        <h3 style={sectionTitle}>Insidie da evitare</h3>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {insidie_da_evitare.map((err, i) => (
+            <div key={i} style={errorPill}>
+              <span style={{ fontSize: 12, marginRight: 6, flexShrink: 0 }}>⚠</span>
+              {err}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <button onClick={() => nav.go('home')} style={{ ...primaryBtn, width: '100%' }}>
+        Nuovo scouting
+      </button>
+    </div>
+  )
+}
+
+// ─── Analysis variant (unchanged) ────────────────────────────────────────────
+
 export default function Results({ result, nav }) {
   useEffect(() => {
     if (!result) {
@@ -21,6 +113,10 @@ export default function Results({ result, nav }) {
   }, [result, nav])
 
   if (!result) return null
+
+  if (result.potenziale_scena != null) {
+    return <ScoutingResults result={result} nav={nav} />
+  }
 
   const {
     soggetto, categoria, voti, voto_globale,
@@ -154,3 +250,5 @@ const strengthPill = { background: 'rgba(46,90,78,0.12)', color: 'var(--primary)
 const improvementCard = { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', marginBottom: 10, borderLeft: '3px solid var(--primary)' }
 const techPill = { display: 'flex', flexDirection: 'column', background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 10, padding: '8px 12px', minWidth: 80 }
 const primaryBtn = { background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: 12, padding: '14px 24px', fontSize: 16, cursor: 'pointer', fontWeight: 600 }
+const tipCard = { background: 'var(--surface)', borderRadius: 10, padding: '12px 14px', borderLeft: '3px solid var(--primary)', fontSize: 13, lineHeight: 1.6, color: 'var(--text)' }
+const errorPill = { background: 'rgba(192,57,43,0.08)', border: '1px solid rgba(192,57,43,0.2)', borderRadius: 10, padding: '10px 14px', fontSize: 13, color: '#8B2420', lineHeight: 1.5, display: 'flex', alignItems: 'flex-start' }

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react'
 import { saveSession } from '../lib/storage'
+import { dbSaveSession } from '../lib/supabase'
 import { calcVotoGlobale } from '../lib/score'
 
 export default function Upload({ nav, onResult }) {
@@ -8,14 +9,15 @@ export default function Upload({ nav, onResult }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [drag, setDrag] = useState(false)
+  const [mode, setMode] = useState('analysis')
 
   function loadFile(f) {
     if (!f || !f.type.startsWith('image/')) {
       setError('Seleziona un file immagine (JPG, PNG, WEBP)')
       return
     }
-    if (f.size > 4 * 1024 * 1024) {
-      setError('Immagine troppo grande. Massimo 4 MB.')
+    if (f.size > 3 * 1024 * 1024) {
+      setError('Immagine troppo grande. Massimo 3 MB.')
       return
     }
     setError(null)
@@ -40,28 +42,36 @@ export default function Upload({ nav, onResult }) {
       const res = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64, media_type: file.type }),
+        body: JSON.stringify({ image: base64, media_type: file.type, mode }),
       })
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         throw new Error(body.error || `Errore server ${res.status}`)
       }
       const data = await res.json()
-      const voto_globale = calcVotoGlobale({
-        composizione: data.voti.composizione.voto,
-        tecnica: data.voti.tecnica.voto,
-        luce: data.voti.luce.voto,
-        impatto_visivo: data.voti.impatto_visivo.voto,
-      })
-      const enriched = { ...data, voto_globale }
-      saveSession({
-        date: new Date().toISOString(),
-        subject: data.soggetto,
-        categoria: data.categoria,
-        voto_globale,
-        result: enriched,
-      })
-      onResult(enriched)
+
+      if (mode === 'scouting') {
+        onResult(data)
+      } else {
+        const voto_globale = calcVotoGlobale({
+          composizione: data.voti.composizione.voto,
+          tecnica: data.voti.tecnica.voto,
+          luce: data.voti.luce.voto,
+          impatto_visivo: data.voti.impatto_visivo.voto,
+        })
+        const enriched = { ...data, voto_globale }
+        const session = {
+          id: String(Date.now()),
+          date: new Date().toISOString(),
+          subject: data.soggetto,
+          categoria: data.categoria,
+          voto_globale,
+          result: enriched,
+        }
+        saveSession(session)
+        dbSaveSession(session).catch(console.error)
+        onResult(enriched)
+      }
     } catch (e) {
       setError(e.message)
     } finally {
@@ -69,12 +79,52 @@ export default function Upload({ nav, onResult }) {
     }
   }
 
+  const isScouting = mode === 'scouting'
+
   return (
     <div style={{ maxWidth: 480, margin: '0 auto', padding: '40px 24px' }}>
       <button onClick={() => nav.go('home')} style={backBtn}>← Indietro</button>
-      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 28, margin: '16px 0 24px', fontWeight: 400 }}>
-        Analizza foto
+
+      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 28, margin: '16px 0 16px', fontWeight: 400 }}>
+        {isScouting ? 'Scouting location' : 'Analizza foto'}
       </h2>
+
+      {/* Mode toggle */}
+      <div style={{
+        display: 'flex',
+        background: 'var(--bg)',
+        border: '1.5px solid var(--border)',
+        borderRadius: 12,
+        padding: 3,
+        gap: 3,
+        marginBottom: 20,
+      }}>
+        {[
+          { key: 'analysis', label: '📷 Analizza foto' },
+          { key: 'scouting', label: '🗺 Scouting location' },
+        ].map(({ key, label }) => (
+          <button
+            key={key}
+            onClick={() => setMode(key)}
+            style={{
+              flex: 1,
+              background: mode === key ? 'var(--surface)' : 'none',
+              border: mode === key ? '1.5px solid var(--border)' : '1.5px solid transparent',
+              borderRadius: 9,
+              padding: '9px 12px',
+              fontSize: 13,
+              fontWeight: mode === key ? 600 : 400,
+              color: mode === key ? 'var(--text)' : 'var(--muted)',
+              cursor: 'pointer',
+              transition: 'all 0.15s',
+              fontFamily: 'var(--font-ui)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div
         onDragOver={e => { e.preventDefault(); setDrag(true) }}
@@ -102,8 +152,10 @@ export default function Upload({ nav, onResult }) {
           />
         ) : (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>📸</div>
-            <p style={{ color: 'var(--muted)', fontSize: 15 }}>Trascina una foto o clicca per sceglierla</p>
+            <div style={{ fontSize: 48, marginBottom: 12 }}>{isScouting ? '🗺' : '📸'}</div>
+            <p style={{ color: 'var(--muted)', fontSize: 15 }}>
+              {isScouting ? 'Carica una foto della location' : 'Trascina una foto o clicca per sceglierla'}
+            </p>
             <p style={{ color: 'var(--muted)', fontSize: 12, marginTop: 6 }}>JPG · PNG · WEBP</p>
           </div>
         )}
@@ -130,7 +182,7 @@ export default function Upload({ nav, onResult }) {
             Cambia foto
           </button>
           <button onClick={analyze} style={primaryBtn}>
-            Analizza →
+            {isScouting ? 'Fai scouting →' : 'Analizza →'}
           </button>
         </div>
       )}
@@ -138,7 +190,7 @@ export default function Upload({ nav, onResult }) {
       {loading && (
         <div style={{ marginTop: 20, textAlign: 'center', color: 'var(--muted)', fontSize: 14 }}>
           <div style={spinner} />
-          <p style={{ marginTop: 12 }}>Analisi in corso…</p>
+          <p style={{ marginTop: 12 }}>{isScouting ? 'Scouting in corso…' : 'Analisi in corso…'}</p>
         </div>
       )}
     </div>

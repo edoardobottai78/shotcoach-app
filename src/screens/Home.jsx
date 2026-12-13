@@ -1,7 +1,52 @@
 import { useState } from 'react'
 
+const CARDS = [
+  {
+    key: 'upload',
+    emoji: '📷',
+    title: 'Analizza foto',
+    desc: "Carica una foto e ricevi un'analisi tecnica e artistica",
+  },
+  {
+    key: 'plan',
+    emoji: '🗺️',
+    title: 'Pianifica scatto',
+    desc: 'Descrivi la scena e ricevi una scheda tecnica completa',
+  },
+  {
+    key: 'drone',
+    emoji: '🚁',
+    title: 'Drone',
+    desc: 'Pianifica uno shot drone con scheda joystick completa',
+  },
+  {
+    key: 'drone-guide',
+    emoji: '🎬',
+    title: 'Tecniche Ripresa Drone',
+    desc: '20 movimenti cinematografici con diagramma joystick Mode 2',
+  },
+  {
+    key: 'spots',
+    emoji: '📍',
+    title: 'Migliori Spot',
+    desc: 'Spot fotografici e per droni vicino a te, geolocalizzati',
+  },
+  {
+    key: 'library',
+    emoji: '📚',
+    title: 'Libreria Drone',
+    desc: 'Le tue schede drone salvate, sempre a portata di mano',
+  },
+  {
+    key: 'plan-library',
+    emoji: '📋',
+    title: 'Libreria Scatti',
+    desc: 'Le tue schede di pianificazione scatto salvate',
+  },
+]
+
 export default function Home({ nav }) {
-  const [hoverAnalyze, setHoverAnalyze] = useState(false)
+  const [hovered, setHovered] = useState(null)
 
   return (
     <div style={{ maxWidth: 480, margin: '0 auto', padding: '60px 24px' }}>
@@ -15,66 +60,28 @@ export default function Home({ nav }) {
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {/* Analizza foto — active */}
-        <button
-          onClick={() => nav.go('upload')}
-          onMouseEnter={() => setHoverAnalyze(true)}
-          onMouseLeave={() => setHoverAnalyze(false)}
-          style={{
-            background: 'var(--surface)',
-            border: `2px solid ${hoverAnalyze ? 'var(--primary)' : 'var(--border)'}`,
-            borderRadius: 16,
-            padding: '28px 24px',
-            textAlign: 'left',
-            cursor: 'pointer',
-            width: '100%',
-            transition: 'border-color 0.15s',
-          }}
-        >
-          <div style={{ fontSize: 32, marginBottom: 10 }}>📷</div>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--text)' }}>Analizza foto</div>
-          <div style={{ color: 'var(--muted)', fontSize: 14, marginTop: 6, lineHeight: 1.5 }}>
-            Carica una foto e ricevi un'analisi tecnica e artistica
-          </div>
-        </button>
-
-        {/* Pianifica scatto — disabled */}
-        <div style={{ position: 'relative' }}>
+        {CARDS.map(card => (
           <button
-            disabled
+            key={card.key}
+            onClick={() => nav.go(card.key)}
+            onMouseEnter={() => setHovered(card.key)}
+            onMouseLeave={() => setHovered(null)}
             style={{
               background: 'var(--surface)',
-              border: '2px solid var(--border)',
+              border: `2px solid ${hovered === card.key ? 'var(--primary)' : 'var(--border)'}`,
               borderRadius: 16,
               padding: '28px 24px',
               textAlign: 'left',
-              cursor: 'not-allowed',
+              cursor: 'pointer',
               width: '100%',
-              opacity: 0.5,
+              transition: 'border-color 0.15s',
             }}
           >
-            <div style={{ fontSize: 32, marginBottom: 10 }}>🗺️</div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--text)' }}>Pianifica scatto</div>
-            <div style={{ color: 'var(--muted)', fontSize: 14, marginTop: 6, lineHeight: 1.5 }}>
-              Pianifica la tua sessione fotografica
-            </div>
+            <div style={{ fontSize: 32, marginBottom: 10 }}>{card.emoji}</div>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, color: 'var(--text)' }}>{card.title}</div>
+            <div style={{ color: 'var(--muted)', fontSize: 14, marginTop: 6, lineHeight: 1.5 }}>{card.desc}</div>
           </button>
-          <span style={{
-            position: 'absolute',
-            top: 14,
-            right: 16,
-            background: 'var(--primary)',
-            color: '#fff',
-            fontSize: 10,
-            padding: '3px 8px',
-            borderRadius: 20,
-            fontFamily: 'var(--font-ui)',
-            letterSpacing: 1.5,
-            textTransform: 'uppercase',
-          }}>
-            Prossimamente
-          </span>
-        </div>
+        ))}
 
         <button
           onClick={() => nav.go('history')}
